@@ -1,0 +1,623 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartMeds AI</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f8f3;
+      color: #234b39;
+      text-align: center;
+      margin: 0;
+    }
+    header {
+      background: #16845b;
+      color: white;
+      padding: 25px;
+    }
+    .container {
+      background: white;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 30px;
+      border-radius: 15px;
+    }
+    button {
+      background: #16845b;
+      color: white;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+  
+<style>
+  #medicineSection {
+    margin: 30px auto;
+    max-width: 900px;
+    padding: 20px;
+    text-align: left;
+    background: #f8fffc;
+    border-radius: 12px;
+    border: 1px solid #cde9df;
+  }
+
+  #medicineSection h2 {
+    color: #167d65;
+  }
+
+  .medicine-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 20px 0;
+  }
+
+  .medicine-form input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #b8c9c2;
+    border-radius: 6px;
+    font-size: 15px;
+  }
+
+  #medicineSection button {
+    padding: 10px 14px;
+    margin: 4px;
+    border: none;
+    border-radius: 6px;
+    background: #16866d;
+    color: white;
+    cursor: pointer;
+  }
+
+  #medicineSection button:hover {
+    background: #106b57;
+  }
+
+  .table-container {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  #medicineTable {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+  }
+
+  #medicineTable th,
+  #medicineTable td {
+    padding: 10px;
+    border: 1px solid #d4ded9;
+    text-align: left;
+  }
+
+  #medicineTable th {
+    background: #e1f4ec;
+  }
+
+  #medicineTable input {
+    box-sizing: border-box;
+    width: 140px;
+    max-width: 100%;
+    padding: 7px;
+  }
+
+  .edit-button {
+    background: #3268b2 !important;
+  }
+
+  .delete-button {
+    background: #c63c3c !important;
+  }
+
+.navbar {
+    background-color: #087f5b;
+    padding: 15px;
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+    flex-wrap: wrap;
+}
+
+.navbar a {
+    color: white;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.navbar a:hover {
+    color: #d3f9d8;
+}
+
+</style>
+
+</head>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<body>
+
+<nav class="navbar">
+    <a href="#home">Home</a>
+    <a href="#scanner">Prescription Scanner</a>
+    <a href="#medicines">Medicine Details</a>
+    <a href="#reminders">Reminders</a>
+    <a href="#health">Health Records</a>
+    <a href="#about">About Us</a>
+</nav>
+
+  <header>
+    <h1>SmartMeds AI</h1>
+    <p>Intelligent Medicine Management Assistant</p>
+  </header>
+
+  <div class="container">
+    <h2>AI Prescription Scanner</h2>
+    <p>Upload your prescription image to get started.</p>
+
+    <input type="file" id="prescription" accept="image/*">
+    <p id="message"></p>
+<pre id="ocrResult" style="white-space: pre-wrap; text-align: left; overflow-wrap: anywhere;"></pre>
+
+<!-- Medicine Details Table -->
+<section id="medicineSection">
+  <h2>Review Medicine Details</h2>
+
+  <p>
+    Check every detail against the original prescription
+    before adding it.
+  </p>
+
+  <div class="medicine-form">
+    
+<button type="button" onclick="fillMedicineFromOCR()">
+  Fill Details from OCR
+</button>
+
+    <label for="medicineName">Medicine Name</label>
+    <input
+      type="text"
+      id="medicineName"
+      placeholder="Enter medicine name"
+    />
+
+    <label for="dosage">Dosage</label>
+    <input
+      type="text"
+      id="dosage"
+      placeholder="Enter the prescribed dosage"
+    />
+
+    <label for="instructions">Instructions</label>
+    <input
+      type="text"
+      id="instructions"
+      placeholder="Enter prescribed instructions"
+    />
+    <label for="reminderTime">Reminder Time:</label>
+<input type="time" id="reminderTime">
+
+    <button type="button" onclick="addMedicine()">
+      <button type="button" onclick="enableNotifications()">
+  Enable Notifications
+</button>
+      Add Verified Medicine
+    </button>
+  </div>
+
+  <h3>Medicine List</h3>
+
+  <div class="table-container">
+    <table id="medicineTable">
+      <thead>
+        <tr>
+          <th>Medicine Name</th>
+          <th>Dosage</th>
+          <th>Instructions</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody id="medicineRows">
+        <!-- Medicine rows appear here -->
+      </tbody>
+    </table>
+  </div>
+</section>
+
+    <button onclick="scanPrescription()">
+      Start Prescription Scanning
+    </button>
+  </div>
+
+  <script>
+
+async function scanPrescription() {
+  const file = document.getElementById("prescription").files[0];
+  currentMedicineIndex = 0;
+
+document.getElementById("ocrResult").textContent = "";
+
+document.getElementById("medicineName").value = "";
+document.getElementById("dosage").value = "";
+document.getElementById("instructions").value = "";
+  const message = document.getElementById("message");
+  const result = document.getElementById("ocrResult");
+  const button = document.querySelector("button");
+
+  if (!file) {
+    message.textContent = "Please upload a prescription image first.";
+    return;
+  }
+
+  if (!file.type.startsWith("image/")) {
+    message.textContent = "Please select an image file.";
+    return;
+  }
+
+  if (typeof Tesseract === "undefined") {
+    message.textContent =
+      "OCR library did not load. Check your internet connection and refresh.";
+    return;
+  }
+
+  button.disabled = true;
+  result.textContent = "";
+  message.textContent = "Loading OCR... Please wait.";
+
+  let worker;
+
+  try {
+    worker = await Tesseract.createWorker("eng", 1, {
+      logger: function (info) {
+        if (info.status === "recognizing text") {
+          message.textContent =
+            "Reading prescription: " +
+            Math.round(info.progress * 100) + "%";
+        } else {
+          message.textContent = info.status + "...";
+        }
+      }
+    });
+
+    const output = await worker.recognize(file);
+    const extractedText = output.data.text.trim();
+
+    if (extractedText) {
+      result.textContent = extractedText;
+      message.textContent =
+        "Text extraction complete. Please verify every detail.";
+    } else {
+      message.textContent =
+        "No text found. Try a clearer, well-lit image.";
+    }
+  } catch (error) {
+    console.error(error);
+    message.textContent =
+      "Scanning failed. Check your internet connection and try again.";
+  } finally {
+    if (worker) {
+      await worker.terminate();
+    }
+    button.disabled = false;
+  }
+}
+
+
+function addMedicine() {
+  const name = document.getElementById("medicineName").value.trim();
+  const dosage = document.getElementById("dosage").value.trim();
+  const instructions = document.getElementById("instructions").value.trim();
+  const reminderTime = document.getElementById("reminderTime").value;
+
+  if (!name || !dosage || !instructions) {
+    document.getElementById("message").textContent =
+      "Please fill in all medicine details after verifying them.";
+    return;
+  }
+
+  // Create the row first
+  const row = document.createElement("tr");
+
+  // Add medicine details
+  [name, dosage, instructions, reminderTime || "Not set"].forEach(function (value) {
+    const cell = document.createElement("td");
+    cell.textContent = value;
+    row.appendChild(cell);
+  });
+
+  // Create Edit and Delete buttons
+  const actions = document.createElement("td");
+
+  const editButton = document.createElement("button");
+  editButton.textContent = "Edit";
+  editButton.type = "button";
+  editButton.className = "edit-button";
+  editButton.onclick = function () {
+    editMedicine(row);
+  };
+
+  const deleteButton = document.createElement("button");
+  deleteButton.textContent = "Delete";
+  deleteButton.type = "button";
+  deleteButton.className = "delete-button";
+  deleteButton.onclick = function () {
+    row.remove();
+  };
+
+  actions.appendChild(editButton);
+  actions.appendChild(deleteButton);
+  row.appendChild(actions);
+
+  document.getElementById("medicineRows").appendChild(row);
+  scheduleReminder(name, reminderTime);
+
+  currentMedicineIndex++;
+
+  document.getElementById("medicineName").value = "";
+  document.getElementById("dosage").value = "";
+  document.getElementById("instructions").value = "";
+  document.getElementById("reminderTime").value = "";
+
+  document.getElementById("message").textContent =
+    "Medicine added. Please verify the details against the prescription.";
+}
+
+
+let currentMedicineIndex = 0;
+
+
+function fillMedicineFromOCR() {
+    const text = document.getElementById("ocrResult").textContent.trim();
+
+    if (text === "") {
+        document.getElementById("message").textContent =
+            "Please scan a prescription first.";
+        return;
+    }
+
+    const lines = text.split(/\r?\n/).map(line =>
+        line.replace(/^[^A-Za-z0-9]*/, "").trim()
+    );
+
+    const medicineIndexes = [];
+
+    
+lines.forEach((line, index) => {
+    if (/^\s*\d+\s*[\.\)]?\s*(tab\.?|syrup|cap\.?|jeb\.?)/i.test(line)) {
+        medicineIndexes.push(index);
+    }
+});
+
+
+    if (medicineIndexes.length === 0) {
+        document.getElementById("message").textContent =
+            "Medicine details not found. Please enter manually.";
+        return;
+    }
+
+    if (currentMedicineIndex >= medicineIndexes.length) {
+        document.getElementById("message").textContent =
+            "All detected medicines have been displayed.";
+        return;
+    }
+
+    const index = medicineIndexes[currentMedicineIndex];
+
+    let medicineLine = lines[index]
+        .replace(/^\d+\s*[\.\)]\s*/, "")
+        .trim();
+
+    medicineLine = medicineLine.replace(
+        /^(tab\.?|syrup|cap\.?)\s*/i, ""
+    );
+
+    const dosageMatch = medicineLine.match(
+        /\b\d+(?:\.\d+)?\s*(?:mg|mcg|ml|g|m)\b/i
+    );
+
+    const dosage = dosageMatch ? dosageMatch[0] : "";
+
+    const medicineName = dosage
+        ? medicineLine.replace(dosageMatch[0], "").trim()
+        : medicineLine;
+
+    let instructions = lines[index + 1] || "";
+
+    instructions = instructions
+        .replace(/^(tab\.?|cap\.?)\s*/i, "")
+        .trim();
+
+    document.getElementById("medicineName").value = medicineName;
+    document.getElementById("dosage").value = dosage;
+    document.getElementById("instructions").value = instructions;
+
+    document.getElementById("message").textContent =
+        "Medicine " + (currentMedicineIndex + 1) +
+        " detected. Please verify the details.";
+}
+
+
+
+
+function editMedicine(row) {
+  const cells = row.querySelectorAll("td");
+
+  // Prevent opening multiple edit forms in the same row.
+  if (cells[0].querySelector("input")) {
+    return;
+  }
+
+  for (let i = 0; i < 3; i++) {
+    const oldValue = cells[i].textContent;
+    const input = document.createElement("input");
+
+    input.type = "text";
+    input.value = oldValue;
+    input.setAttribute("aria-label", [
+      "Medicine name",
+      "Dosage",
+      "Instructions"
+    ][i]);
+
+    cells[i].textContent = "";
+    cells[i].appendChild(input);
+  }
+
+  const actions = cells[3];
+  actions.textContent = "";
+
+  const saveButton = document.createElement("button");
+  saveButton.textContent = "Save";
+  saveButton.type = "button";
+  saveButton.onclick = function () {
+    saveMedicine(row);
+  };
+
+  const cancelButton = document.createElement("button");
+  cancelButton.textContent = "Cancel";
+  cancelButton.type = "button";
+  cancelButton.onclick = function () {
+    // Restore the last saved values.
+    const inputs = row.querySelectorAll("td input");
+
+    for (let i = 0; i < 3; i++) {
+      cells[i].textContent = inputs[i].value;
+    }
+
+    restoreActions(row);
+  };
+
+  actions.appendChild(saveButton);
+  actions.appendChild(cancelButton);
+}
+
+function saveMedicine(row) {
+  const cells = row.querySelectorAll("td");
+  const inputs = row.querySelectorAll("td input");
+
+  const values = Array.from(inputs).map(function (input) {
+    return input.value.trim();
+  });
+
+  if (values.length !== 3 || values.some(function (value) {
+    return value === "";
+  })) {
+    document.getElementById("message").textContent =
+      "Please fill in all fields before saving.";
+    return;
+  }
+
+  for (let i = 0; i < 3; i++) {
+    cells[i].textContent = values[i];
+  }
+
+  restoreActions(row);
+
+  document.getElementById("message").textContent =
+    "Medicine details updated. Verify them against the prescription.";
+}
+
+function restoreActions(row) {
+  const actions = row.querySelectorAll("td")[3];
+  actions.textContent = "";
+
+  const editButton = document.createElement("button");
+  editButton.textContent = "Edit";
+  editButton.type = "button";
+  editButton.className = "edit-button";
+  editButton.onclick = function () {
+    editMedicine(row);
+  };
+
+  const deleteButton = document.createElement("button");
+  deleteButton.textContent = "Delete";
+  deleteButton.type = "button";
+  deleteButton.className = "delete-button";
+  deleteButton.onclick = function () {
+    row.remove();
+  };
+const reminderCell = document.createElement("td");
+reminderCell.textContent = reminderTime || "Not set";
+row.appendChild(reminderCell);
+  actions.appendChild(editButton);
+  actions.appendChild(deleteButton);
+}
+function enableNotifications() {
+  if ("Notification" in window) {
+    Notification.requestPermission().then(function(permission) {
+      if (permission === "granted") {
+        window.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        window.audioContext.resume();
+
+        alert("Notifications enabled!");
+      } else {
+        alert("Please allow notifications.");
+      }
+    });
+  } else {
+    alert("Notifications are not supported.");
+  }
+}
+
+
+
+function scheduleReminder(medicineName, reminderTime) {
+  if (!reminderTime) {
+    alert("Please select a reminder time.");
+    return;
+  }
+
+  if (!window.audioContext) {
+    alert("Please click Enable Notifications first.");
+    return;
+  }
+
+  const now = new Date();
+  const [hours, minutes] = reminderTime.split(":");
+
+  const reminder = new Date();
+  reminder.setHours(Number(hours), Number(minutes), 0, 0);
+
+  if (reminder <= now) {
+    reminder.setDate(reminder.getDate() + 1);
+  }
+
+  const delay = reminder.getTime() - now.getTime();
+
+  alert("Reminder scheduled for " + reminderTime);
+
+  setTimeout(function () {
+    const audioContext = window.audioContext;
+
+    audioContext.resume().then(function () {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+
+      oscillator.type = "sine";
+      oscillator.frequency.value = 880;
+      gain.gain.value = 0.3;
+
+      oscillator.start();
+      oscillator.stop(audioContext.currentTime + 2);
+
+      setTimeout(function () {
+        alert("⏰ Medicine Reminder!\nTime to take: " + medicineName);
+      }, 2100);
+    });
+  }, delay);
+}
+
+
+</script>
+</body>
+</html>
